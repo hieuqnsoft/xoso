@@ -2,8 +2,10 @@ name: Daily Lottery Check
 
 on:
   schedule:
-    # 16:45 giờ Việt Nam (UTC+7) -> XSMN & XSMT
+    # 16:45 giờ Việt Nam (UTC+7) -> XSMN
     - cron: "45 9 * * *"
+    # 17:45 giờ Việt Nam (UTC+7) -> XSMT (quay xong lúc 17:40)
+    - cron: "45 10 * * *"
     # 18:40 giờ Việt Nam (UTC+7) -> XSMB
     - cron: "40 11 * * *"
   workflow_dispatch:
@@ -15,8 +17,10 @@ on:
         type: choice
         options:
           - all
-          - xsmn,xsmt
+          - xsmn
+          - xsmt
           - xsmb
+          - xsmn,xsmt
 
 permissions:
   contents: write
@@ -44,7 +48,10 @@ jobs:
           if [ "$EVENT_NAME" = "schedule" ]; then
             case "$EVENT_SCHEDULE" in
               "45 9 * * *")
-                REGIONS="xsmn,xsmt"
+                REGIONS="xsmn"
+                ;;
+              "45 10 * * *")
+                REGIONS="xsmt"
                 ;;
               "40 11 * * *")
                 REGIONS="xsmb"

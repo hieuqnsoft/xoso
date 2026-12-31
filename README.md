@@ -36,7 +36,8 @@ GitHub Actions dùng múi giờ **UTC**. Workflow đã cấu hình sẵn lịch 
 
 | Cron (UTC) | Giờ UTC | Giờ Việt Nam (UTC+7) | Miền được chạy (`--regions`) |
 | --- | --- | --- | --- |
-| `45 9 * * *` | 09:45 | 16:45 | `xsmn,xsmt` |
+| `45 9 * * *` | 09:45 | 16:45 | `xsmn` |
+| `45 10 * * *` | 10:45 | 17:45 | `xsmt` |
 | `40 11 * * *` | 11:40 | 18:40 | `xsmb` |
 
 ## 3. Cách chạy thử thủ công (`workflow_dispatch`)
@@ -46,8 +47,10 @@ GitHub Actions dùng múi giờ **UTC**. Workflow đã cấu hình sẵn lịch 
 3. Nhấn nút **Run workflow**.
 4. Ở mục **Chọn miền cần kiểm tra kết quả xổ số (`region`)**, chọn một trong các tùy chọn:
    - `all`: chạy cả 3 miền (`xsmn`, `xsmt`, `xsmb`)
-   - `xsmn,xsmt`: chỉ chạy Miền Nam và Miền Trung
+   - `xsmn`: chỉ chạy Miền Nam
+   - `xsmt`: chỉ chạy Miền Trung
    - `xsmb`: chỉ chạy Miền Bắc
+   - `xsmn,xsmt`: chạy gộp Miền Nam và Miền Trung
 5. Nhấn **Run workflow** để bắt đầu kiểm tra và theo dõi log.
 
 ### Chạy thử tại máy cục bộ (tùy chọn)
