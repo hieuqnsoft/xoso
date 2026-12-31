@@ -4,21 +4,10 @@ on:
   schedule:
     # 17:45 giờ Việt Nam (UTC+7) -> XSMT (quay xong lúc 17:40)
     - cron: "45 10 * * *"
-    # 18:40 giờ Việt Nam (UTC+7) -> XSMB
-    - cron: "40 11 * * *"
   workflow_dispatch:
     inputs:
-      region:
-        description: "Chọn miền cần kiểm tra kết quả xổ số"
-        required: true
-        default: "all"
-        type: choice
-        options:
-          - all
-          - xsmt
-          - xsmb
       province:
-        description: "Tùy chọn: nhập tên đài cần lọc (vd: Bình Định hoặc Hà Nội; để trống = tự động chọn theo thứ hôm nay giờ VN)"
+        description: "Tùy chọn: nhập tên đài Miền Trung cần lọc (vd: Bình Định; để trống = tự động chọn theo thứ hôm nay giờ VN)"
         required: false
         default: ""
         type: string
@@ -39,43 +28,15 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Determine target regions
-        id: target
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          EVENT_SCHEDULE: ${{ github.event.schedule }}
-          INPUT_REGION: ${{ inputs.region }}
-        run: |
-          if [ "$EVENT_NAME" = "schedule" ]; then
-            case "$EVENT_SCHEDULE" in
-              "45 10 * * *")
-                REGIONS="xsmt"
-                ;;
-              "40 11 * * *")
-                REGIONS="xsmb"
-                ;;
-              *)
-                REGIONS="all"
-                ;;
-            esac
-          elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_REGION" ]; then
-            REGIONS="$INPUT_REGION"
-          else
-            REGIONS="all"
-          fi
-          echo "Selected regions: $REGIONS"
-          echo "regions=$REGIONS" >> "$GITHUB_OUTPUT"
-
-      - name: Fetch lottery results and notify Zalo
+      - name: Fetch XSMT lottery result and notify Zalo
         id: fetch
         env:
           ZALO_BOT_TOKEN: ${{ secrets.ZALO_BOT_TOKEN }}
           ZALO_CHAT_ID: ${{ secrets.ZALO_CHAT_ID }}
           RSS_URL_XSMT: ${{ secrets.RSS_URL_XSMT }}
-          RSS_URL_XSMB: ${{ secrets.RSS_URL_XSMB }}
-          LOTTERY_PROVINCE: ${{ inputs.province }}
+          XSMT_PROVINCE: ${{ inputs.province }}
         run: |
-          python scripts/fetch_lottery.py --regions "${{ steps.target.outputs.regions }}"
+          python scripts/fetch_lottery.py --regions xsmt
 
       - name: Commit and push updated cache
         if: ${{ steps.fetch.outcome == 'success' || steps.fetch.outcome == 'failure' }}

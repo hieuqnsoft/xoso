@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch Vietnamese lottery results from RSS feeds and notify via Zalo Bot API."""
+"""Fetch Central Vietnam (XSMT) lottery results from RSS and notify via Zalo Bot API."""
 
 from __future__ import annotations
 
@@ -28,52 +28,31 @@ ZALO_API_BASE = "https://bot-api.zaloplatforms.com"
 VN_TZ = timezone(timedelta(hours=7))
 WEEKDAY_KEYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
-DEFAULT_SCHEDULES: dict[str, dict[str, str]] = {
-    "xsmt": {
-        "mon": "Thừa Thiên Huế",
-        "tue": "Đắk Lắk",
-        "wed": "Đà Nẵng",
-        "thu": "Bình Định",
-        "fri": "Gia Lai",
-        "sat": "Đà Nẵng",
-        "sun": "Khánh Hòa",
-    },
-    "xsmb": {
-        "mon": "Hà Nội",
-        "tue": "Quảng Ninh",
-        "wed": "Bắc Ninh",
-        "thu": "Hà Nội",
-        "fri": "Hải Phòng",
-        "sat": "Nam Định",
-        "sun": "Thái Bình",
-    },
+DEFAULT_XSMT_SCHEDULE: dict[str, str] = {
+    "mon": "Thừa Thiên Huế",
+    "tue": "Đắk Lắk",
+    "wed": "Đà Nẵng",
+    "thu": "Bình Định",
+    "fri": "Gia Lai",
+    "sat": "Đà Nẵng",
+    "sun": "Khánh Hòa",
 }
 
-REGION_PROVINCE_ALIASES: dict[str, dict[str, tuple[str, ...]]] = {
-    "xsmt": {
-        "Bình Định": ("binh dinh", "xsbdi"),
-        "Quảng Bình": ("quang binh", "xsqb"),
-        "Quảng Trị": ("quang tri", "xsqt"),
-        "Thừa Thiên Huế": ("thua thien hue", "tt hue", "t t hue", "hue", "xstth"),
-        "Phú Yên": ("phu yen", "xspy"),
-        "Đắk Lắk": ("dak lak", "dac lac", "daklak", "daclac", "xsdlk"),
-        "Quảng Nam": ("quang nam", "xsqna", "xsqnm"),
-        "Đà Nẵng": ("da nang", "xsdna", "xsdng"),
-        "Khánh Hòa": ("khanh hoa", "xskh"),
-        "Gia Lai": ("gia lai", "xsgl"),
-        "Ninh Thuận": ("ninh thuan", "xsnt"),
-        "Quảng Ngãi": ("quang ngai", "xsqng", "xsqni"),
-        "Đắk Nông": ("dak nong", "dac nong", "daknong", "dacnong", "xsdno"),
-        "Kon Tum": ("kon tum", "kontum", "xsktum"),
-    },
-    "xsmb": {
-        "Hà Nội": ("ha noi", "xshn", "thu do", "xstd"),
-        "Quảng Ninh": ("quang ninh", "xsqn"),
-        "Bắc Ninh": ("bac ninh", "xsbn"),
-        "Hải Phòng": ("hai phong", "xshp"),
-        "Nam Định": ("nam dinh", "xsnd"),
-        "Thái Bình": ("thai binh", "xstb"),
-    },
+XSMT_PROVINCE_ALIASES: dict[str, tuple[str, ...]] = {
+    "Bình Định": ("binh dinh", "xsbdi"),
+    "Quảng Bình": ("quang binh", "xsqb"),
+    "Quảng Trị": ("quang tri", "xsqt"),
+    "Thừa Thiên Huế": ("thua thien hue", "tt hue", "t t hue", "hue", "xstth"),
+    "Phú Yên": ("phu yen", "xspy"),
+    "Đắk Lắk": ("dak lak", "dac lac", "daklak", "daclac", "xsdlk"),
+    "Quảng Nam": ("quang nam", "xsqna", "xsqnm"),
+    "Đà Nẵng": ("da nang", "xsdna", "xsdng"),
+    "Khánh Hòa": ("khanh hoa", "xskh"),
+    "Gia Lai": ("gia lai", "xsgl"),
+    "Ninh Thuận": ("ninh thuan", "xsnt"),
+    "Quảng Ngãi": ("quang ngai", "xsqng", "xsqni"),
+    "Đắk Nông": ("dak nong", "dac nong", "daknong", "dacnong", "xsdno"),
+    "Kon Tum": ("kon tum", "kontum", "xsktum"),
 }
 
 REGIONS: dict[str, dict[str, str]] = {
@@ -85,33 +64,25 @@ REGIONS: dict[str, dict[str, str]] = {
         "province_env": "XSMT_PROVINCE",
         "title": "XSMT (Miền Trung)",
     },
-    "xsmb": {
-        "env_var": "RSS_URL_XSMB",
-        "cache_path": "data/xsmb.json",
-        "schedule_path": "config/xsmb_schedule.json",
-        "schedule_env": "XSMB_SCHEDULE",
-        "province_env": "XSMB_PROVINCE",
-        "title": "XSMB (Miền Bắc)",
-    },
 }
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Lấy kết quả xổ số Miền Trung và Miền Bắc (lọc đúng 1 đài theo thứ hôm nay) từ RSS và gửi qua Zalo Bot API."
+        description="Lấy kết quả xổ số Miền Trung (lọc đúng 1 đài theo thứ hôm nay) từ RSS và gửi qua Zalo Bot API."
     )
     parser.add_argument(
         "--regions",
         "--region",
         dest="regions",
         default=None,
-        help="Danh sách miền cần chạy (vd: xsmt, xsmb hoặc all). Mặc định đọc từ env REGION hoặc 'all'.",
+        help="Miền cần chạy (xsmt hoặc all). Mặc định đọc từ env REGION hoặc 'xsmt'.",
     )
     parser.add_argument(
         "--province",
         dest="province",
         default=None,
-        help="Ghi đè tên tỉnh/đài cần lọc (vd: 'Bình Định' hoặc 'Hà Nội'). Mặc định tự chọn theo thứ hôm nay (giờ VN).",
+        help="Ghi đè tên đài Miền Trung cần lọc (vd: 'Bình Định'). Mặc định tự chọn theo thứ hôm nay (giờ VN).",
     )
     return parser.parse_args()
 
@@ -128,38 +99,27 @@ def normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", normalized).strip()
 
 
-def canonicalize_province(region: str, name: str) -> str:
-    aliases_map = REGION_PROVINCE_ALIASES.get(region, {})
+def canonicalize_province(name: str) -> str:
     norm = normalize_text(name)
-    for canonical, aliases in aliases_map.items():
+    for canonical, aliases in XSMT_PROVINCE_ALIASES.items():
         if norm == normalize_text(canonical) or norm in aliases:
             return canonical
     return name.strip()
 
 
-def province_belongs_to_region(region: str, name: str) -> bool:
-    aliases_map = REGION_PROVINCE_ALIASES.get(region, {})
-    norm = normalize_text(name)
-    for canonical, aliases in aliases_map.items():
-        if norm == normalize_text(canonical) or norm in aliases:
-            return True
-    return False
-
-
-def match_province_in_text(region: str, text: str) -> str | None:
-    aliases_map = REGION_PROVINCE_ALIASES.get(region, {})
+def match_province_in_text(text: str) -> str | None:
     norm = normalize_text(text)
     if not norm:
         return None
-    for canonical, aliases in aliases_map.items():
+    for canonical, aliases in XSMT_PROVINCE_ALIASES.items():
         for alias in aliases:
             if re.search(rf"\b{re.escape(alias)}\b", norm):
                 return canonical
     return None
 
 
-def match_province_header(region: str, text: str) -> str | None:
-    """Match a short province header like '[Bình Định]', 'Bình Định:', or 'Xổ số Hà Nội'."""
+def match_province_header(text: str) -> str | None:
+    """Match a short province header like '[Bình Định]', 'Bình Định:', or 'Xổ số Bình Định'."""
     stripped = text.strip().strip("[]()-–—•#*:= ")
     if not stripped or len(stripped) > 80:
         return None
@@ -169,8 +129,7 @@ def match_province_header(region: str, text: str) -> str | None:
     if not norm:
         return None
 
-    aliases_map = REGION_PROVINCE_ALIASES.get(region, {})
-    for canonical, aliases in aliases_map.items():
+    for canonical, aliases in XSMT_PROVINCE_ALIASES.items():
         for alias in aliases:
             if norm == alias:
                 return canonical
@@ -183,9 +142,9 @@ def match_province_header(region: str, text: str) -> str | None:
     return None
 
 
-def load_region_schedule(region: str) -> dict[str, str]:
-    schedule = dict(DEFAULT_SCHEDULES[region])
-    config = REGIONS[region]
+def load_xsmt_schedule() -> dict[str, str]:
+    schedule = dict(DEFAULT_XSMT_SCHEDULE)
+    config = REGIONS["xsmt"]
 
     schedule_path = REPO_ROOT / config["schedule_path"]
     if schedule_path.exists():
@@ -207,44 +166,36 @@ def load_region_schedule(region: str) -> dict[str, str]:
     return schedule
 
 
-def resolve_region_province(
-    region: str,
+def resolve_xsmt_province(
     override_province: str | None = None,
     *,
-    single_region_run: bool = True,
     now_vn: datetime | None = None,
 ) -> tuple[str, bool]:
     """
-    Resolve target province for a region.
+    Resolve target XSMT province.
 
     Returns (canonical_province, is_manual_override).
     """
-    config = REGIONS[region]
-
-    region_env_override = os.environ.get(config["province_env"], "").strip()
-    if region_env_override:
-        return canonicalize_province(region, region_env_override), True
-
-    shared_override = (
+    candidate = (
         override_province
         if override_province and override_province.strip()
-        else os.environ.get("LOTTERY_PROVINCE", "").strip()
+        else os.environ.get("XSMT_PROVINCE", "").strip()
+        or os.environ.get("LOTTERY_PROVINCE", "").strip()
     )
-    if shared_override:
-        if single_region_run or province_belongs_to_region(region, shared_override):
-            return canonicalize_province(region, shared_override), True
+    if candidate:
+        return canonicalize_province(candidate), True
 
     current_vn = now_vn or datetime.now(VN_TZ)
     weekday_key = WEEKDAY_KEYS[current_vn.weekday()]
-    schedule = load_region_schedule(region)
-    province = schedule.get(weekday_key) or DEFAULT_SCHEDULES[region][weekday_key]
-    return canonicalize_province(region, province), False
+    schedule = load_xsmt_schedule()
+    province = schedule.get(weekday_key) or DEFAULT_XSMT_SCHEDULE[weekday_key]
+    return canonicalize_province(province), False
 
 
 def resolve_regions(raw_regions: str | None) -> list[str]:
     source = raw_regions
     if source is None or not source.strip():
-        source = os.environ.get("REGION") or os.environ.get("REGIONS") or "all"
+        source = os.environ.get("REGION") or os.environ.get("REGIONS") or "xsmt"
 
     tokens = [part.strip().lower() for part in source.split(",") if part.strip()]
     if not tokens:
@@ -292,13 +243,8 @@ def clean_html(raw_html: str) -> str:
 
     lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.split("\n")]
     normalized = "\n".join(lines)
-    # Fix common xskt.com.vn RSS formatting quirks where last two prizes merge on one line.
+    # Fix common xskt.com.vn RSS formatting quirk where prize 7 (3 digits) and prize 8 (2 digits) merge on one line.
     normalized = re.sub(r"(?m)^(7:\s*\d{3})(8:\s*\d{2})\b", r"\1\n\2", normalized)
-    normalized = re.sub(
-        r"(?m)^(6:\s*\d{3}\s*-\s*\d{3}\s*-\s*\d{3})(7:\s*\d{2}\b)",
-        r"\1\n\2",
-        normalized,
-    )
     # Collapse consecutive blank lines into at most one empty line.
     normalized = re.sub(r"\n{3,}", "\n\n", normalized)
     return normalized.strip()
@@ -346,17 +292,10 @@ def parse_items(xml_bytes: bytes) -> list[dict[str, str]]:
     return items
 
 
-def parse_latest_item(xml_bytes: bytes) -> dict[str, str]:
-    return parse_items(xml_bytes)[0]
-
-
-def _extract_bracket_province_sections(
-    region: str,
-    content: str,
-) -> list[tuple[str, str]]:
+def _extract_bracket_province_sections(content: str) -> list[tuple[str, str]]:
     matches: list[tuple[int, str]] = []
     for match in re.finditer(r"\[([^\[\]\n]{2,50})\]", content):
-        province = match_province_header(region, match.group(1))
+        province = match_province_header(match.group(1))
         if province is not None:
             matches.append((match.start(), province))
 
@@ -371,17 +310,12 @@ def _extract_bracket_province_sections(
     return sections
 
 
-def _extract_line_province_sections(
-    region: str,
-    content: str,
-) -> list[tuple[str, str]]:
+def _extract_line_province_sections(content: str) -> list[tuple[str, str]]:
     lines = content.split("\n")
     headers: list[tuple[int, str]] = []
     for idx, line in enumerate(lines):
         head_part = line.split(":", 1)[0] if ":" in line else line
-        province = match_province_header(region, head_part) or match_province_header(
-            region, line
-        )
+        province = match_province_header(head_part) or match_province_header(line)
         if province is not None:
             headers.append((idx, province))
 
@@ -397,7 +331,6 @@ def _extract_line_province_sections(
 
 
 def extract_province_section(
-    region: str,
     content: str,
     target_province: str,
 ) -> tuple[bool, str | None]:
@@ -406,11 +339,11 @@ def extract_province_section(
 
     Returns (has_province_sections, extracted_text).
     """
-    target_canonical = canonicalize_province(region, target_province)
+    target_canonical = canonicalize_province(target_province)
 
-    sections = _extract_bracket_province_sections(region, content)
+    sections = _extract_bracket_province_sections(content)
     if not sections:
-        sections = _extract_line_province_sections(region, content)
+        sections = _extract_line_province_sections(content)
 
     if not sections:
         return False, None
@@ -468,8 +401,7 @@ def _latest_draw_items(
     return candidates
 
 
-def select_item_for_region(
-    region: str,
+def select_item_for_province(
     items: list[dict[str, str]],
     target_province: str,
     *,
@@ -482,7 +414,7 @@ def select_item_for_region(
     When require_today is True and items carry a parseable date tag (dd/mm), only items
     matching today_tag (Vietnam time UTC+7) are accepted so yesterday's result is never sent.
     """
-    target_canonical = canonicalize_province(region, target_province)
+    target_canonical = canonicalize_province(target_province)
     candidates = _latest_draw_items(items)
     if not candidates:
         return None
@@ -499,7 +431,7 @@ def select_item_for_region(
 
     for item in candidates:
         has_sections, extracted = extract_province_section(
-            region, item["content"], target_canonical
+            item["content"], target_canonical
         )
         if has_sections:
             if extracted:
@@ -509,29 +441,24 @@ def select_item_for_region(
             continue
 
         title_province = match_province_in_text(
-            region, item["title"]
-        ) or match_province_in_text(region, item["link"])
+            item["title"]
+        ) or match_province_in_text(item["link"])
         if title_province == target_canonical:
             return dict(item)
 
-        content_province = match_province_in_text(region, item["content"])
+        content_province = match_province_in_text(item["content"])
         if title_province is None and content_province == target_canonical:
-            return dict(item)
-
-        # For XSMB, standard RSS feeds (e.g. xskt.com.vn) publish one daily result
-        # for the whole Northern region without repeating the rotating province name.
-        if region == "xsmb" and title_province is None and content_province is None:
             return dict(item)
 
     return None
 
 
-def build_item_key(region: str, item: dict[str, str], province: str | None = None) -> str:
+def build_item_key(item: dict[str, str], province: str | None = None) -> str:
     raw_key = item["guid"] or item["link"] or (
         f"{item['title']}|{item['pub_date']}|{item['content'][:200]}"
     )
     if province:
-        raw_key = f"{canonicalize_province(region, province)}|{raw_key}"
+        raw_key = f"{canonicalize_province(province)}|{raw_key}"
     return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
 
 
@@ -644,7 +571,6 @@ def process_region(
     chat_id: str,
     province_override: str | None = None,
     *,
-    single_region_run: bool = True,
     now_vn: datetime | None = None,
 ) -> bool:
     config = REGIONS[region]
@@ -657,10 +583,8 @@ def process_region(
 
     current_vn = now_vn or datetime.now(VN_TZ)
     today_tag = current_vn.strftime("%d/%m")
-    target_province, is_manual_override = resolve_region_province(
-        region,
+    target_province, is_manual_override = resolve_xsmt_province(
         province_override,
-        single_region_run=single_region_run,
         now_vn=current_vn,
     )
     print(
@@ -679,8 +603,7 @@ def process_region(
         )
         return False
 
-    item = select_item_for_region(
-        region,
+    item = select_item_for_province(
         items,
         target_province,
         today_tag=today_tag,
@@ -692,7 +615,7 @@ def process_region(
         )
         return True
 
-    item_key = build_item_key(region, item, province=target_province)
+    item_key = build_item_key(item, province=target_province)
     cache_data = load_cache(cache_file)
 
     if cache_data.get("last_key") == item_key:
@@ -767,14 +690,12 @@ def main() -> int:
         return 1
 
     has_error = False
-    single_region_run = len(regions) == 1
     for region in regions:
         ok = process_region(
             region,
             bot_token,
             chat_id,
             province_override=args.province,
-            single_region_run=single_region_run,
         )
         if not ok:
             has_error = True
