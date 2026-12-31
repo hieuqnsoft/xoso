@@ -18,7 +18,7 @@ on:
           - xsmt
           - xsmb
       province:
-        description: "Tùy chọn: nhập tên đài Miền Trung cần lọc (để trống = tự động chọn theo thứ hôm nay giờ VN)"
+        description: "Tùy chọn: nhập tên đài cần lọc (vd: Bình Định hoặc Hà Nội; để trống = tự động chọn theo thứ hôm nay giờ VN)"
         required: false
         default: ""
         type: string
@@ -73,7 +73,7 @@ jobs:
           ZALO_CHAT_ID: ${{ secrets.ZALO_CHAT_ID }}
           RSS_URL_XSMT: ${{ secrets.RSS_URL_XSMT }}
           RSS_URL_XSMB: ${{ secrets.RSS_URL_XSMB }}
-          XSMT_PROVINCE: ${{ inputs.province }}
+          LOTTERY_PROVINCE: ${{ inputs.province }}
         run: |
           python scripts/fetch_lottery.py --regions "${{ steps.target.outputs.regions }}"
 
