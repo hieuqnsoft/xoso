@@ -1,0 +1,86 @@
+name: Daily Lottery Check
+
+on:
+  schedule:
+    # 16:45 giờ Việt Nam (UTC+7) -> XSMN & XSMT
+    - cron: "45 9 * * *"
+    # 18:40 giờ Việt Nam (UTC+7) -> XSMB
+    - cron: "40 11 * * *"
+  workflow_dispatch:
+    inputs:
+      region:
+        description: "Chọn miền cần kiểm tra kết quả xổ số"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - xsmn,xsmt
+          - xsmb
+
+permissions:
+  contents: write
+
+jobs:
+  check-lottery:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Determine target regions
+        id: target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          INPUT_REGION: ${{ inputs.region }}
+        run: |
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            case "$EVENT_SCHEDULE" in
+              "45 9 * * *")
+                REGIONS="xsmn,xsmt"
+                ;;
+              "40 11 * * *")
+                REGIONS="xsmb"
+                ;;
+              *)
+                REGIONS="all"
+                ;;
+            esac
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_REGION" ]; then
+            REGIONS="$INPUT_REGION"
+          else
+            REGIONS="all"
+          fi
+          echo "Selected regions: $REGIONS"
+          echo "regions=$REGIONS" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch lottery results and notify Zalo
+        id: fetch
+        env:
+          ZALO_BOT_TOKEN: ${{ secrets.ZALO_BOT_TOKEN }}
+          ZALO_CHAT_ID: ${{ secrets.ZALO_CHAT_ID }}
+          RSS_URL_XSMN: ${{ secrets.RSS_URL_XSMN }}
+          RSS_URL_XSMT: ${{ secrets.RSS_URL_XSMT }}
+          RSS_URL_XSMB: ${{ secrets.RSS_URL_XSMB }}
+        run: |
+          python scripts/fetch_lottery.py --regions "${{ steps.target.outputs.regions }}"
+
+      - name: Commit and push updated cache
+        if: ${{ steps.fetch.outcome == 'success' || steps.fetch.outcome == 'failure' }}
+        run: |
+          if [ -n "$(git status --porcelain data/)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/
+            git commit -m "chore: update lottery cache"
+            git push
+          else
+            echo "Không có thay đổi trong data/, bỏ qua commit."
+          fi
