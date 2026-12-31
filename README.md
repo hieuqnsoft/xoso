@@ -1,6 +1,6 @@
 # Tự động thông báo kết quả xổ số Việt Nam qua Zalo Bot
 
-Dự án sử dụng **Python 3.12** (chỉ dùng thư viện chuẩn) kết hợp **GitHub Actions** để tự động lấy kết quả xổ số Việt Nam theo từng miền từ nguồn RSS, lưu cache chống gửi trùng vào `data/*.json` và gửi thông báo qua **Zalo Bot API**.
+Dự án sử dụng **Python 3.12** (chỉ dùng thư viện chuẩn) kết hợp **GitHub Actions** để tự động lấy kết quả xổ số **Miền Trung (XSMT)** và **Miền Bắc (XSMB)** từ nguồn RSS, lưu cache chống gửi trùng vào `data/*.json` và gửi thông báo qua **Zalo Bot API**.
 
 ## Cấu trúc dự án
 
@@ -9,7 +9,6 @@ Dự án sử dụng **Python 3.12** (chỉ dùng thư viện chuẩn) kết h�
 ├── .github/workflows/lottery.yml
 ├── data/
 │   ├── xsmb.json
-│   ├── xsmn.json
 │   └── xsmt.json
 ├── scripts/
 │   └── fetch_lottery.py
@@ -24,7 +23,6 @@ Vào **Settings → Secrets and variables → Actions → New repository secret*
 | --- | --- | --- |
 | `ZALO_BOT_TOKEN` | Có | Token của Zalo Bot |
 | `ZALO_CHAT_ID` | Có | ID cuộc trò chuyện (cá nhân hoặc nhóm) nhận thông báo |
-| `RSS_URL_XSMN` | Không | Đường dẫn RSS kết quả XSMN (Miền Nam) |
 | `RSS_URL_XSMT` | Không | Đường dẫn RSS kết quả XSMT (Miền Trung) |
 | `RSS_URL_XSMB` | Không | Đường dẫn RSS kết quả XSMB (Miền Bắc) |
 
@@ -36,7 +34,6 @@ GitHub Actions dùng múi giờ **UTC**. Workflow đã cấu hình sẵn lịch 
 
 | Cron (UTC) | Giờ UTC | Giờ Việt Nam (UTC+7) | Miền được chạy (`--regions`) |
 | --- | --- | --- | --- |
-| `45 9 * * *` | 09:45 | 16:45 | `xsmn` |
 | `45 10 * * *` | 10:45 | 17:45 | `xsmt` |
 | `40 11 * * *` | 11:40 | 18:40 | `xsmb` |
 
@@ -46,11 +43,9 @@ GitHub Actions dùng múi giờ **UTC**. Workflow đã cấu hình sẵn lịch 
 2. Chọn workflow **Daily Lottery Check** ở cột bên trái.
 3. Nhấn nút **Run workflow**.
 4. Ở mục **Chọn miền cần kiểm tra kết quả xổ số (`region`)**, chọn một trong các tùy chọn:
-   - `all`: chạy cả 3 miền (`xsmn`, `xsmt`, `xsmb`)
-   - `xsmn`: chỉ chạy Miền Nam
+   - `all`: chạy cả 2 miền (`xsmt` và `xsmb`)
    - `xsmt`: chỉ chạy Miền Trung
    - `xsmb`: chỉ chạy Miền Bắc
-   - `xsmn,xsmt`: chạy gộp Miền Nam và Miền Trung
 5. Nhấn **Run workflow** để bắt đầu kiểm tra và theo dõi log.
 
 ### Chạy thử tại máy cục bộ (tùy chọn)
@@ -58,10 +53,11 @@ GitHub Actions dùng múi giờ **UTC**. Workflow đã cấu hình sẵn lịch 
 ```bash
 export ZALO_BOT_TOKEN="your_bot_token"
 export ZALO_CHAT_ID="your_chat_id"
-export RSS_URL_XSMN="https://example.com/xsmn.rss"
+export RSS_URL_XSMT="https://example.com/xsmt.rss"
+export RSS_URL_XSMB="https://example.com/xsmb.rss"
 
 # Dùng tham số CLI (--regions hoặc --region)
-python3 scripts/fetch_lottery.py --regions xsmn,xsmt
+python3 scripts/fetch_lottery.py --regions all
 
 # Hoặc dùng biến môi trường REGION
 REGION=xsmb python3 scripts/fetch_lottery.py

@@ -25,11 +25,6 @@ MAX_HISTORY_ITEMS = 30
 ZALO_API_BASE = "https://bot-api.zaloplatforms.com"
 
 REGIONS: dict[str, dict[str, str]] = {
-    "xsmn": {
-        "env_var": "RSS_URL_XSMN",
-        "cache_path": "data/xsmn.json",
-        "title": "XSMN (Miền Nam)",
-    },
     "xsmt": {
         "env_var": "RSS_URL_XSMT",
         "cache_path": "data/xsmt.json",
@@ -45,14 +40,14 @@ REGIONS: dict[str, dict[str, str]] = {
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Lấy kết quả xổ số từ RSS theo từng miền và gửi qua Zalo Bot API."
+        description="Lấy kết quả xổ số Miền Trung và Miền Bắc từ RSS và gửi qua Zalo Bot API."
     )
     parser.add_argument(
         "--regions",
         "--region",
         dest="regions",
         default=None,
-        help="Danh sách miền cần chạy (vd: xsmn,xsmt hoặc xsmb hoặc all). Mặc định đọc từ env REGION hoặc 'all'.",
+        help="Danh sách miền cần chạy (vd: xsmt, xsmb hoặc all). Mặc định đọc từ env REGION hoặc 'all'.",
     )
     return parser.parse_args()
 
