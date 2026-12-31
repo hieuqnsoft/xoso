@@ -29,7 +29,7 @@ VN_TZ = timezone(timedelta(hours=7))
 WEEKDAY_KEYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 DEFAULT_XSMT_SCHEDULE: dict[str, str] = {
-    "mon": "Thừa Thiên Huế",
+    "mon": "Phú Yên",
     "tue": "Đắk Lắk",
     "wed": "Đà Nẵng",
     "thu": "Bình Định",

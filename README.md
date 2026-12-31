@@ -38,7 +38,7 @@ GitHub Actions dùng múi giờ **UTC**. Workflow chạy tự động mỗi ngà
 
 | Thứ | Key | Đài đang cài | Các đài XSMT xổ trong ngày |
 | --- | --- | --- | --- |
-| Thứ 2 | `mon` | Thừa Thiên Huế | Thừa Thiên Huế, Phú Yên |
+| Thứ 2 | `mon` | Phú Yên | Thừa Thiên Huế, Phú Yên |
 | Thứ 3 | `tue` | Đắk Lắk | Đắk Lắk, Quảng Nam |
 | Thứ 4 | `wed` | Đà Nẵng | Đà Nẵng, Khánh Hòa |
 | Thứ 5 | `thu` | **Bình Định** | Bình Định, Quảng Trị, Quảng Bình |
